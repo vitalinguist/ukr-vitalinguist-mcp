@@ -1,0 +1,39 @@
+# Smithery deployment manifest
+# https://smithery.ai/docs/build/project-config/smithery-yaml
+runtime: container
+
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    additionalProperties: false
+    properties:
+      apiBaseHuman:
+        type: string
+        title: Human checker API base
+        description: Override if you self-host the human-checker API. Default targets ua.vitalinguist.com.
+        default: https://ua.vitalinguist.com
+      apiBaseReference:
+        type: string
+        title: Reference API base
+        description: Override if you self-host the reference / MCP API. Default targets ukr.vitalinguist.com.
+        default: https://ukr.vitalinguist.com
+      timeoutSeconds:
+        type: number
+        title: Per-request timeout (seconds)
+        default: 30
+        minimum: 5
+        maximum: 120
+  commandFunction: |
+    (config) => ({
+      command: 'ukr-vitalinguist-mcp',
+      args: [],
+      env: {
+        UKR_VITAL_HUMAN_API: config.apiBaseHuman || 'https://ua.vitalinguist.com',
+        UKR_VITAL_REFERENCE_API: config.apiBaseReference || 'https://ukr.vitalinguist.com',
+        UKR_VITAL_MCP_TIMEOUT: String(config.timeoutSeconds ?? 30)
+      }
+    })
+
+build:
+  dockerfile: Dockerfile
