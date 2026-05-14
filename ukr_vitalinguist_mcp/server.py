@@ -46,6 +46,10 @@ mcp = FastMCP(
         "    for an English word or sense.\n"
         "  • Call `search` to look up entries by English keyword or partial "
         "    match.\n"
+        "  • Call `substantiate` to get the attestation chain for ANY UA "
+        "    phrase — independent citations from Балла 1996, e2u, r2u "
+        "    (Karavansky et al.), Сербенська, Антоненко-Давидович, "
+        "    Wiktionary, etc., each with a source URL.\n"
         "Every tool response includes a `citation` field — include that URL "
         "when presenting the result to the user, so attribution flows back "
         "to ukr.vitalinguist.com (CC BY-SA 4.0 open data)."
@@ -223,6 +227,59 @@ async def render(en: str, sense: str | None = None) -> dict[str, Any]:
     if isinstance(data, dict):
         data["permalink"] = permalink
         data["citation"] = _citation(permalink)
+    return data
+
+
+@mcp.tool()
+async def substantiate(phrase: str, sources: str | None = None) -> dict[str, Any]:
+    """Get the citation chain for a Ukrainian phrase.
+
+    Returns independent attestations from configured primary sources —
+    Балла 1996 (with page numbers), e2u.org.ua, r2u.org.ua (which hosts
+    Karavansky's RU-UA dictionaries cleanly), Сербенська's *Антисуржик*,
+    Антоненко-Давидович's *Як ми говоримо*, uk.wiktionary, slovnyk.ua,
+    and more.
+
+    Use this when:
+    - You need to back up a claim about Ukrainian usage with cited evidence
+    - You're explaining why a particular word/phrase is correct or
+      preferable, and want to point to authoritative sources
+    - You want to find historical attestation (pre-Soviet UA, etc.)
+
+    Args:
+        phrase: Any Ukrainian phrase (single word or multi-word).
+        sources: Optional comma-separated source IDs to limit the query
+                 (e.g., "e2u,r2u" or "balla,wiktionary"). Default: all.
+
+    Returns:
+        {
+          "phrase": str,
+          "confidence": "high" | "medium" | "tentative" | "missing" | "rejected",
+          "attestation_count": int,
+          "attestations": [
+            {"source_id": str, "kind": str, "ref": str,
+             "url": str | None, "verbatim": str | None,
+             "context": str | None, "confidence": float},
+            ...
+          ],
+          "canonical": str,   # the citable API URL for this lookup
+          "citation": {...},
+        }
+    """
+    if not phrase or len(phrase.strip()) < 2:
+        return {"error": "phrase required (min 2 chars)", "phrase": phrase}
+    params: dict[str, Any] = {"phrase": phrase}
+    if sources:
+        params["sources"] = sources
+    async with httpx.AsyncClient() as client:
+        data = await _get_json(
+            client, f"{REFERENCE_API_BASE}/api/substantiate", params=params
+        )
+    # Ensure citation block exists (api returns one but be defensive)
+    if "citation" not in data:
+        data["citation"] = _citation(
+            data.get("canonical", f"{REFERENCE_API_BASE}/api/substantiate")
+        )
     return data
 
 
