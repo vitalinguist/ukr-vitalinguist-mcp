@@ -1,3 +1,5 @@
+<!-- mcp-name: io.github.vitalinguist/ukr-vitalinguist-mcp -->
+
 # ukr-vitalinguist-mcp
 
 **MCP server for Ukrainian language grammar, surzhyk detection, and authentic phrasing.**
